@@ -2,11 +2,11 @@
 
 A 50.2 × 20.2 mm, 4-layer board that takes a 3-wire digital audio stream (bit clock, word clock, data), resamples it to a fixed rate, and outputs it as S/PDIF. It has no analogue output.
 
-**Status:** built, and tested on a Nintendo 64 and a Super Nintendo (SNES).
+**Status:** the original board (in the photo) was built and tested on a Nintendo 64 and a Super Nintendo (SNES). The files here are a newer revision with corrected clock and supply wiring, which has not been built yet. See [Changes since the tested board](#changes-since-the-tested-board).
 
 ![Assembled board, with a bodge wire on the 5 V rail](pictures/spdif_board.jpeg)
 
-> **Read [Known issues](#known-issues) before ordering this board.** Order from `Gerbers/spdif_resampler.zip` only; the other fabrication files are out of date. The clock ratio wiring does not match the datasheets.
+> Read [Known issues](#known-issues) before connecting a source without a reset signal, or one with 5 V logic.
 
 ## How it works
 
@@ -63,7 +63,7 @@ On the board in the photo the switch is fitted rotated by 180°, so **the number
 
 | Schematic | Printed on the switch in the photo | Signal | Function | Tested setting |
 |---|---|---|---|---|
-| SW1-1 | 5 | FS_SEL | Clock ratio. See [Known issues](#known-issues) | OFF |
+| SW1-1 | 5 | – | Not connected. On the original board: clock ratio (FS_SEL) | OFF |
 | SW1-2 | 4 | SWAP_LR | ON inverts LRCK, which swaps left and right for justified formats | OFF |
 | SW1-3 | 3 | IFMT0 | Input format | OFF |
 | SW1-4 | 2 | IFMT1 | Input format | OFF |
@@ -86,11 +86,7 @@ The two remaining combinations (SW1-5 OFF with SW1-4 ON) are unused.
 
 ## Output sample rate
 
-The output rate is the Y1 frequency divided by the clock ratio. IC1 and IC2 must use the same ratio.
-
-With the 24.576 MHz oscillator fitted, that is 48 kHz at 512 fs or 96 kHz at 256 fs.
-
-The schematic labels Y1 `C3391-22.5792`. That symbol was used only for its footprint; the part to fit is the C3391-24.576.
+The output is fixed at 48 kHz: the 24.576 MHz oscillator divided by 512. IC1 and IC2 are both wired for 512 fs. A 22.5792 MHz part of the same series would give 44.1 kHz.
 
 ## Bill of materials
 
@@ -107,46 +103,34 @@ The schematic labels Y1 `C3391-22.5792`. That symbol was used only for its footp
 | C1, C2 | 2 | 10 µF | 0805 |
 | C3, C4, C6, C8, C10, C12 | 6 | 0.1 µF | 0603 |
 | R1, R2 | 2 | 47 Ω | 0603 |
-| R3–R7 | 5 | 47 kΩ | 0603 |
+| R3–R6 | 4 | 47 kΩ | 0603 |
 
 An interactive placement guide is in `spdif_resampler/bom/ibom.html`. Download it and open it in a browser.
 
-## Known issues
+## Changes since the tested board
 
-The board works on the consoles listed above. These points come from checking the design files against the TI datasheets, not from measurements.
+These come from checking the design files against the TI datasheets. The new revision passes KiCad's connection checks, but it has not been built or measured.
 
-### 1. The clock ratio settings do not match the datasheets
-
-FS_SEL (SW1-1) drives both `MODE0` on IC1 and `CLK1` on IC2, but according to the datasheets the two chips read it the opposite way round:
+**Clock ratio.** On the original board, SW1-1 (FS_SEL) drove both `MODE0` on IC1 and `CLK1` on IC2. According to the datasheets, the two chips read it the opposite way round:
 
 | SW1-1 | IC1 expects | IC2 expects |
 |---|---|---|
 | OFF | 512 fs | 256 fs |
 | ON | 256 fs | 512 fs |
 
-The board was tested with SW1-1 OFF and produces audio, but its S/PDIF output rate has not been recorded here, so check the rate your receiver reports.
+IC1 `MODE0` is now tied to GND and IC2 `CLK1` to +3V3, so both use 512 fs. R7 is gone and SW1-1 is not connected.
 
-**Schematic fix:** disconnect IC2 pin 4 (`CLK1`) from FS_SEL and tie it to +3V3. Tie IC1 pin 26 (`MODE0`) to GND. Both chips then use 512 fs.
+**DIT4096 supply.** `VDD` (pin 19) needs 5 V. The older gerbers had it on +3V3, and the red wire in the photo appears to be a fix for that. It is on +5V in the current files, so the wire is not needed.
 
-**Possible rework, only if you have trouble (untested):** lift IC2 pin 4 off its pad, bridge it to pin 5 (already at +3V3), and leave SW1-1 OFF. Do not bridge pins 4 and 5 without lifting pin 4, because that also pulls FS_SEL high.
+**Original boards.** The original board works on both consoles with SW1-1 OFF. If one gives trouble, a possible rework (untested) is to lift IC2 pin 4 off its pad and bridge it to pin 5 (already at +3V3), leaving SW1-1 OFF. Do not bridge the pins without lifting pin 4, because that also pulls FS_SEL high.
 
-### 2. Some fabrication files are out of date
+## Known issues
 
-The DIT4096 needs 5 V on `VDD` (pin 19). Older exports had it on +3V3, along with C10 and C1. The red wire in the photo appears to be a fix for this.
-
-| Files | Exported | State |
-|---|---|---|
-| `Gerbers/spdif_resampler.zip` | 2026-12-24 | **Current.** Matches the KiCad PCB, `VDD` on +5V |
-| `spdif_resampler/spdif_resampler.kicad_pcb.zip` (PCBWay) | 2025-10-16 | Out of date: `VDD` on +3V3 |
-| `spdif_resampler/*.gbr`, `*.drl` | 2025-10-03 | Out of date: different layout that needs blind vias |
-
-The current zip has 4 copper layers and through vias only. Its pad connections have been checked against the schematic, but no board has been made from it yet. It still has the clock ratio wiring from issue 1.
-
-### 3. RESET floats if it is not connected
+### 1. RESET floats if it is not connected
 
 J1 pin 6 goes directly to a CMOS input. If your source has no reset signal, pull the pin up to 3.3 V. 3.3 V is available at J2 pin 1.
 
-### 4. No level shifting for 5 V sources
+### 2. No level shifting for 5 V sources
 
 The inputs go straight to U1, a 74HC86 running from 3.3 V, whose inputs should not go above its supply. The SNES worked connected directly, but a source with 5 V logic would drive U1 outside its ratings, which may shorten its life. For 5 V sources, shift the signals to 3.3 V, or fit an SN74LVC86A in the same TSSOP-14 package, which has 5 V tolerant inputs (not tested on this board).
 
@@ -154,13 +138,13 @@ The inputs go straight to U1, a 74HC86 running from 3.3 V, whose inputs should n
 
 | Path | Contents |
 |---|---|
-| `spdif_resampler/` | KiCad project, plus old fabrication exports |
+| `spdif_resampler/` | KiCad project |
 | `spdif_resampler/bom/` | Interactive BOM |
 | `Gerbers/` | Current gerbers and drill files for ordering |
 | `docs/` | Schematic PDF |
 | `pictures/` | Board photo |
 
-The PCB was last saved in KiCad 9, so use KiCad 9 or later. In KiCad 10, DRC reports no unconnected items or schematic mismatches; its 27 warnings are all about footprint libraries. ERC reports three "power pin not driven" errors, which are only missing power flags.
+The PCB was last saved in KiCad 10, so use KiCad 10 or later. DRC reports no unconnected items or schematic mismatches; its 26 warnings are all about footprint libraries. ERC reports three "power pin not driven" errors, which are only missing power flags.
 
 ## Datasheets
 
