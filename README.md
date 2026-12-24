@@ -6,7 +6,7 @@ A 50.2 × 20.2 mm, 4-layer board that takes a 3-wire digital audio stream (bit c
 
 ![Assembled board, with a bodge wire on the 5 V rail](pictures/spdif_board.jpeg)
 
-> **Read [Known issues](#known-issues) before ordering this board.** The gerbers in this repository are out of date, and the clock ratio wiring does not match the datasheets.
+> **Read [Known issues](#known-issues) before ordering this board.** Order from `Gerbers/spdif_resampler.zip` only; the other fabrication files are out of date. The clock ratio wiring does not match the datasheets.
 
 ## How it works
 
@@ -130,18 +130,17 @@ The board was tested with SW1-1 OFF and produces audio, but its S/PDIF output ra
 
 **Possible rework, only if you have trouble (untested):** lift IC2 pin 4 off its pad, bridge it to pin 5 (already at +3V3), and leave SW1-1 OFF. Do not bridge pins 4 and 5 without lifting pin 4, because that also pulls FS_SEL high.
 
-### 2. The gerber zips have the DIT4096 on the wrong supply
+### 2. Some fabrication files are out of date
 
-The DIT4096 needs 5 V on `VDD` (pin 19). The current schematic and PCB are correct, but both zips contain an older layout with pin 19, C10 and C1 on +3V3. The red wire in the photo appears to be a fix for this.
+The DIT4096 needs 5 V on `VDD` (pin 19). Older exports had it on +3V3, along with C10 and C1. The red wire in the photo appears to be a fix for this.
 
 | Files | Exported | State |
 |---|---|---|
-| `spdif_resampler/spdif_resampler.kicad_pcb` | – | Current layout |
-| `Gerbers/spdif_resampler.zip` | 2025-10-03 | Out of date: `VDD` on +3V3 |
-| `spdif_resampler/spdif_resampler.kicad_pcb.zip` (PCBWay) | 2025-10-16 | Out of date: same copper as above |
-| `spdif_resampler/*.gbr`, `*.drl` | 2025-10-03 | Out of date: `VDD` on +5V, but a different layout that needs blind vias |
+| `Gerbers/spdif_resampler.zip` | 2026-12-24 | **Current.** Matches the KiCad PCB, `VDD` on +5V |
+| `spdif_resampler/spdif_resampler.kicad_pcb.zip` (PCBWay) | 2025-10-16 | Out of date: `VDD` on +3V3 |
+| `spdif_resampler/*.gbr`, `*.drl` | 2025-10-03 | Out of date: different layout that needs blind vias |
 
-Export new gerbers from the KiCad PCB instead of using any of these, and fix issue 1 first.
+The current zip has 4 copper layers and through vias only. Its pad connections have been checked against the schematic, but no board has been made from it yet. It still has the clock ratio wiring from issue 1.
 
 ### 3. RESET floats if it is not connected
 
@@ -157,7 +156,7 @@ The inputs go straight to U1, a 74HC86 running from 3.3 V, whose inputs should n
 |---|---|
 | `spdif_resampler/` | KiCad project, plus old fabrication exports |
 | `spdif_resampler/bom/` | Interactive BOM |
-| `Gerbers/` | Old gerber zip |
+| `Gerbers/` | Current gerbers and drill files for ordering |
 | `docs/` | Schematic PDF |
 | `pictures/` | Board photo |
 
